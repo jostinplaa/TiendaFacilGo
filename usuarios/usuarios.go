@@ -2,33 +2,19 @@
 package usuarios
 
 import (
-	"strings"
+	"fmt"
 	"tiendafacil/modelo"
 )
 
-// CedulaValida revisa que la cédula tenga 10 dígitos y que todos sean números.
-func CedulaValida(cedula string) bool {
-	if len(cedula) != 10 {
-		return false
-	}
-	for _, letra := range cedula {
-		if letra < '0' || letra > '9' {
-			return false
-		}
-	}
-	return true
-}
-
-// CorreoValido revisa, de forma sencilla, que el correo tenga @ y un punto.
-func CorreoValido(correo string) bool {
-	return strings.Contains(correo, "@") && strings.Contains(correo, ".")
-}
-
 // Registrar crea el cliente solo si los datos son válidos.
-// Devuelve el cliente y true, o un cliente vacío y false.
-func Registrar(cedula, nombre, correo string) (modelo.Cliente, bool) {
-	if !CedulaValida(cedula) || !CorreoValido(correo) || nombre == "" {
-		return modelo.Cliente{}, false
+// Devuelve el cliente, o un error que explica qué dato está mal
+// (Etapa 1 devolvía solo true/false). La validación de cédula (10 dígitos)
+// y correo ahora está en modelo.NuevoCliente, para que sea imposible
+// crear un cliente inválido desde cualquier parte del programa.
+func Registrar(cedula, nombre, correo string) (modelo.Cliente, error) {
+	cliente, err := modelo.NuevoCliente(cedula, nombre, correo)
+	if err != nil {
+		return modelo.Cliente{}, fmt.Errorf("registrar cliente: %w", err)
 	}
-	return modelo.Cliente{Cedula: cedula, Nombre: nombre, Correo: correo}, true
+	return cliente, nil
 }
