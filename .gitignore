@@ -1,2 +1,6 @@
-tiendafacil
+# Binarios compilados
+TiendaFacilGo
+TiendaFacilGo.exe
 *.exe
+*.test
+*.out
