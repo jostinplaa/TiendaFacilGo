@@ -1,62 +1,177 @@
-// TiendaFácil: sistema de gestión de e-commerce.
-// main.go muestra el avance de la Etapa 1: catálogo, clientes y carrito.
-// Los pedidos, pagos y reportes están planificados para la siguiente etapa.
+// TiendaFácil: Sistema de Gestión de E-commerce (Etapa 2 - POO en Go).
+// Demuestra encapsulación, interfaces, manejo explícito de errores y
+// estructuras de datos aplicadas al ciclo completo de venta en consola.
 package main
 
 import (
+	"errors"
 	"fmt"
 	"tiendafacil/carrito"
 	"tiendafacil/catalogo"
 	"tiendafacil/modelo"
+	"tiendafacil/pagos"
+	"tiendafacil/pedidos"
+	"tiendafacil/reportes"
 	"tiendafacil/usuarios"
 )
 
 func main() {
-	// 1. Inventario inicial de la tienda
-	inventario := []modelo.Producto{
-		{Codigo: "P01", Nombre: "Audífonos Bluetooth", Categoria: "Electrónica", Precio: 25.00, Stock: 10},
-		{Codigo: "P02", Nombre: "Mouse inalámbrico", Categoria: "Electrónica", Precio: 12.50, Stock: 3},
-		{Codigo: "P03", Nombre: "Camiseta UIDE", Categoria: "Ropa", Precio: 15.00, Stock: 20},
-		{Codigo: "P04", Nombre: "Termo de acero", Categoria: "Hogar", Precio: 9.90, Stock: 0},
-	}
+	fmt.Println("====================================================")
+	fmt.Println("   TiendaFácil Go - Etapa 2 (POO, Interfaces, Error)")
+	fmt.Println("====================================================")
 
-	// 2. Catálogo: solo productos con stock, del más barato al más caro
-	fmt.Println("=== 1. Catálogo disponible ===")
-	disponibles := catalogo.Filtrar(inventario, catalogo.HayStock)
-	for _, p := range catalogo.OrdenarPorPrecio(disponibles) {
-		fmt.Printf("%s - %s: $%.2f (quedan %d)\n", p.Codigo, p.Nombre, p.Precio, p.Stock)
-	}
-
-	fmt.Println("\nSolo Electrónica:")
-	for _, p := range catalogo.Filtrar(inventario, catalogo.DeCategoria("Electrónica")) {
-		fmt.Println("-", p.Nombre)
-	}
-
-	// 3. Registrar al cliente
-	fmt.Println("\n=== 2. Registro del cliente ===")
-	cliente, ok := usuarios.Registrar("2200000001", "Jostin Herrera", "jostin@ejemplo.com")
-	if !ok {
-		fmt.Println("Los datos del cliente no son válidos")
+	// 1. Inicializar productos mediante constructores encapsulados
+	p1, err := modelo.NuevoProducto("P01", "Audífonos Bluetooth", "Electrónica", 25.00, 10)
+	if err != nil {
+		fmt.Println("Error creando P01:", err)
 		return
 	}
-	fmt.Println("Cliente registrado:", cliente.Nombre)
+	p2, _ := modelo.NuevoProducto("P02", "Mouse inalámbrico", "Electrónica", 12.50, 3)
+	p3, _ := modelo.NuevoProducto("P03", "Camiseta UIDE", "Ropa", 15.00, 20)
+	p4, _ := modelo.NuevoProducto("P04", "Termo de acero", "Hogar", 9.90, 2)
 
-	// 4. Armar el carrito: 1 audífono y 2 camisetas
-	fmt.Println("\n=== 3. Carrito de compras ===")
-	audifonos, _ := catalogo.Buscar(inventario, "P01")
-	camiseta, _ := catalogo.Buscar(inventario, "P03")
+	cat, err := catalogo.NuevoCatalogo(p1, p2, p3, p4)
+	if err != nil {
+		fmt.Println("Error inicializando catálogo:", err)
+		return
+	}
 
-	miCarrito := []modelo.ItemCarrito{}
-	miCarrito = carrito.Agregar(miCarrito, audifonos, 1)
-	miCarrito = carrito.Agregar(miCarrito, camiseta, 2)
+	// Demostración de validación encapsulada: precio negativo rechazado
+	if _, errInv := modelo.NuevoProducto("P99", "Producto Inválido", "Varios", -5.00, 1); errInv != nil {
+		fmt.Printf("\n[Validación controlada] Rechazado producto inválido -> %v (ErrPrecioInvalido=%v)\n",
+			errInv, errors.Is(errInv, modelo.ErrPrecioInvalido))
+	}
 
-	total := carrito.Total(miCarrito, carrito.Descuento(10))
-	fmt.Printf("Subtotal: $%.2f\n", carrito.Subtotal(miCarrito))
-	fmt.Printf("Total con 10%% de descuento + IVA 15%%: $%.2f\n", total)
+	// 2. Consultar catálogo con funciones de orden superior
+	fmt.Println("\n=== 1. Catálogo disponible ordenado por precio ===")
+	disponibles := catalogo.Filtrar(cat.Listar(), catalogo.HayStock)
+	for _, p := range catalogo.OrdenarPorPrecio(disponibles) {
+		fmt.Println("-", p)
+	}
 
-	// Lo que falta (siguiente etapa)
-	fmt.Println("\n=== Próximo avance ===")
-	fmt.Println("- pedidos: crear el pedido y descontar el stock")
-	fmt.Println("- pagos: pago simulado con tarjeta, transferencia o efectivo")
-	fmt.Println("- reportes: total vendido, unidades por producto y stock bajo")
+	// 3. Registrar clientes usando RepositorioClientes (encapsulado en mapa)
+	fmt.Println("\n=== 2. Registro de clientes ===")
+	var repoClientes usuarios.RepositorioClientes = usuarios.NuevoRegistroClientes()
+
+	if _, errCed := repoClientes.Registrar("1234", "Usuario Inválido", "malcorreo"); errCed != nil {
+		fmt.Printf("[Error controlado] Registro fallido -> %v\n", errCed)
+	}
+
+	cliente1, err := repoClientes.Registrar("2200000001", "Jostin Herrera", "jostin@ejemplo.com")
+	if err != nil {
+		fmt.Println("Error registrando cliente 1:", err)
+		return
+	}
+	cliente2, err := repoClientes.Registrar("2200000002", "María López", "maria@ejemplo.com")
+	if err != nil {
+		fmt.Println("Error registrando cliente 2:", err)
+		return
+	}
+	fmt.Println("Cliente 1:", cliente1)
+	fmt.Println("Cliente 2:", cliente2)
+
+	// 4. Armar carrito encapsulado y validar límites de stock
+	fmt.Println("\n=== 3. Carrito de compras y descuentos ===")
+	miCarrito := carrito.NuevoCarrito()
+	audifonos, _ := cat.Buscar("P01")
+	camiseta, _ := cat.Buscar("P03")
+	mouse, _ := cat.Buscar("P02")
+
+	_ = miCarrito.Agregar(audifonos, 1)
+	_ = miCarrito.Agregar(camiseta, 2)
+
+	// Intento controlado de agregar más stock del disponible
+	if errStock := miCarrito.Agregar(mouse, 50); errStock != nil {
+		fmt.Printf("[Error controlado] Límite de stock -> %v (ErrStockInsuficiente=%v)\n",
+			errStock, errors.Is(errStock, modelo.ErrStockInsuficiente))
+	}
+
+	estrategiaDesc, _ := carrito.NuevoDescuentoPorcentaje(10)
+	resumen, err := miCarrito.CalcularResumen(estrategiaDesc)
+	if err != nil {
+		fmt.Println("Error calculando resumen:", err)
+		return
+	}
+	fmt.Printf("Subtotal: $%.2f | %s: -$%.2f | IVA (15%%): $%.2f | Total: $%.2f\n",
+		resumen.Subtotal, estrategiaDesc.Nombre(), resumen.Descuento, resumen.IVA, resumen.Total)
+
+	// 5. Emitir pedidos mediante GestorPedidos (inyectando interfaz RepositorioProductos)
+	fmt.Println("\n=== 4. Emisión de pedidos y descuento de stock ===")
+	gestor, err := pedidos.NuevoGestorPedidos(cat)
+	if err != nil {
+		fmt.Println("Error iniciando gestor:", err)
+		return
+	}
+
+	pedido1, err := gestor.EmitirPedido(cliente1, miCarrito, estrategiaDesc)
+	if err != nil {
+		fmt.Println("Error emitiendo pedido 1:", err)
+		return
+	}
+	fmt.Println("Creado:", pedido1)
+
+	// Segundo pedido (cliente 2 compra 2 mouses, dejando solo 1 en stock)
+	carrito2 := carrito.NuevoCarrito()
+	_ = carrito2.Agregar(mouse, 2)
+	pedido2, err := gestor.EmitirPedido(cliente2, carrito2, carrito.SinDescuento{})
+	if err != nil {
+		fmt.Println("Error emitiendo pedido 2:", err)
+		return
+	}
+	fmt.Println("Creado:", pedido2)
+
+	// Tercer pedido que queda PENDIENTE (para comprobar que reportes solo suma PAGADOS)
+	carrito3 := carrito.NuevoCarrito()
+	termo, _ := cat.Buscar("P04")
+	_ = carrito3.Agregar(termo, 1)
+	pedido3, err := gestor.EmitirPedido(cliente1, carrito3, carrito.SinDescuento{})
+	if err != nil {
+		fmt.Println("Error emitiendo pedido 3:", err)
+		return
+	}
+	fmt.Println("Creado (quedará pendiente):", pedido3)
+
+	// 6. Procesar pagos polimórficos con interfaz MetodoPago
+	fmt.Println("\n=== 5. Pagos con interfaces y manejo de errores ===")
+	procesador := pagos.NuevoProcesadorPagos()
+
+	// Fallo controlado con tarjeta inválida
+	if _, errPago := procesador.Pagar(&pedido1, "TARJETA", "1234-5678"); errPago != nil {
+		fmt.Printf("[Error controlado] Pago rechazado -> %v\n", errPago)
+	}
+
+	// Pago válido con tarjeta (enmascaramiento LOPDP)
+	comp1, err := procesador.Pagar(&pedido1, "TARJETA", "4532 1234 5678 9012")
+	if err != nil {
+		fmt.Println("Error pagando pedido 1:", err)
+		return
+	}
+	_ = gestor.ActualizarPedido(pedido1)
+	fmt.Println("Pago 1:", comp1)
+
+	// Intento controlado de doble pago
+	if _, errDoble := procesador.Pagar(&pedido1, "EFECTIVO", "EXACTO"); errDoble != nil {
+		fmt.Printf("[Error controlado] Doble cobro bloqueado -> %v\n", errDoble)
+	}
+
+	// Pago válido en efectivo con cálculo de vuelto
+	comp2, err := procesador.Pagar(&pedido2, "EFECTIVO", "30.00")
+	if err != nil {
+		fmt.Println("Error pagando pedido 2:", err)
+		return
+	}
+	_ = gestor.ActualizarPedido(pedido2)
+	fmt.Println("Pago 2:", comp2)
+
+	// 7. Reportes gerenciales polimórficos (GeneradorReporte)
+	fmt.Println("\n=== 6. Reportes gerenciales ===")
+	repVentas := reportes.NuevoReporteVentas(gestor.Historial())
+	repProductos := reportes.NuevoReporteProductos(gestor.Historial(), cat.Listar())
+	repStock, err := reportes.NuevoReporteStockBajo(cat.Listar(), 2)
+	if err != nil {
+		fmt.Println("Error creando reporte de stock:", err)
+		return
+	}
+
+	fmt.Println(reportes.ExportarTodos(repVentas, repProductos, repStock))
 }
