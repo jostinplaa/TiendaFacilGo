@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>TiendaFácil · Servicios Web</title>
+<style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#f6f1f4;color:#222}
+header{background:#8F0A45;color:#fff;padding:18px 28px;border-bottom:5px solid #E8A900}
+header h1{margin:0;font-size:24px} header p{margin:4px 0 0;opacity:.85}
+main{display:grid;grid-template-columns:420px 1fr;gap:20px;padding:20px 28px}
+.s{background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 4px #0002}
+.s b{color:#8F0A45} code{background:#f3e6ec;padding:1px 5px;border-radius:4px;font-size:12px}
+textarea{width:100%;height:56px;font-family:Consolas,monospace;font-size:12px;margin-top:6px;box-sizing:border-box}
+button{margin-top:6px;background:#8F0A45;color:#fff;border:0;border-radius:6px;padding:6px 14px;cursor:pointer}
+button:hover{background:#6d0734}
+#out{background:#1b0b14;color:#d9f99d;border-radius:10px;padding:16px;font-family:Consolas,monospace;font-size:14px;white-space:pre-wrap;min-height:70vh;position:sticky;top:20px}
+#st{color:#E8A900;font-weight:bold}
+</style></head><body>
+<header><h1>TiendaFácil · Servicios Web (JSON)</h1><p>Proyecto final · Programación Orientada a Objetos · UIDE</p></header>
+<main><div id="lista"></div><div><div id="st">Respuesta</div><div id="out">Presiona "Probar" en cualquier servicio…</div></div></main>
+<script>
+const S=[
+["1. Listar productos","GET","/api/productos?stock=1",null],
+["2. Ver un producto","GET","/api/productos/P01",null],
+["3. Agregar producto","POST","/api/productos",{codigo:"P05",nombre:"Teclado mecánico",categoria:"Electrónica",precio:35,stock:4}],
+["4. Registrar cliente","POST","/api/clientes",{cedula:"2200000001",nombre:"Jostin Herrera",correo:"jostin@ejemplo.com"}],
+["5. Cotizar carrito","POST","/api/carrito/cotizar",{items:[{codigo:"P01",cantidad:1},{codigo:"P03",cantidad:2}],descuento:10}],
+["6. Crear pedido","POST","/api/pedidos",{cedula:"2200000001",items:[{codigo:"P01",cantidad:1},{codigo:"P03",cantidad:2}],descuento:10}],
+["7. Pagar pedido","POST","/api/pedidos/1/pagar",{metodo:"tarjeta",dato:"4111 1111 1111 1111",titular:"Jostin Herrera"}],
+["8. Listar pedidos","GET","/api/pedidos",null],
+["9. Reporte de ventas","GET","/api/reportes/ventas",null],
+["10. Stock bajo","GET","/api/reportes/stock-bajo?minimo=5",null]];
+const L=document.getElementById("lista");
+S.forEach((s,i)=>{const d=document.createElement("div");d.className="s";
+d.innerHTML=`<b>${s[0]}</b><br><code>${s[1]} ${s[2]}</code>`+(s[3]?`<textarea id="b${i}">${JSON.stringify(s[3])}</textarea>`:"")+`<br><button onclick="go(${i})">Probar</button>`;L.appendChild(d);});
+async function go(i){const s=S[i];const o={method:s[1],headers:{"Content-Type":"application/json"}};
+if(s[3])o.body=document.getElementById("b"+i).value;
+const r=await fetch(s[2],o);const t=await r.text();let j;try{j=JSON.stringify(JSON.parse(t),null,2)}catch(e){j=t}
+document.getElementById("st").textContent=`${s[1]} ${s[2]}  →  HTTP ${r.status}`;document.getElementById("out").textContent=j;}
+</script></body></html>

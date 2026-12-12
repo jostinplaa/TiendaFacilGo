@@ -1,4 +1,6 @@
 // TiendaFácil: sistema de gestión de e-commerce.
+// Proyecto final: "go run ." muestra la demostración en consola y
+// "go run . servidor" publica los 10 servicios web en JSON.
 // main.go muestra el avance de la Etapa 2: pedidos, pagos y reportes, con
 // encapsulación, manejo de errores e interfaces.
 package main
@@ -6,6 +8,8 @@ package main
 import (
 	"errors"
 	"fmt"
+	"net/http"
+	"os"
 	"sort"
 	"tiendafacil/carrito"
 	"tiendafacil/catalogo"
@@ -14,6 +18,7 @@ import (
 	"tiendafacil/pagos"
 	"tiendafacil/pedidos"
 	"tiendafacil/reportes"
+	"tiendafacil/servicios"
 	"tiendafacil/usuarios"
 )
 
@@ -32,6 +37,15 @@ func mostrarError(situacion string, err error) {
 }
 
 func main() {
+	// "go run . servidor" enciende los servicios web en http://localhost:8080
+	if len(os.Args) > 1 && os.Args[1] == "servidor" {
+		fmt.Println("TiendaFácil: servicios web en http://localhost:8080 (Ctrl + C para salir)")
+		if err := http.ListenAndServe(":8080", servicios.Rutas(servicios.NuevaTienda())); err != nil {
+			fmt.Println("No se pudo iniciar el servidor:", err)
+		}
+		return
+	}
+
 	// 1. Inventario inicial de la tienda
 	inventario := []modelo.Producto{
 		{Codigo: "P01", Nombre: "Audífonos Bluetooth", Categoria: "Electrónica", Precio: 25.00, Stock: 10},
